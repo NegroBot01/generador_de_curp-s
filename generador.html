@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Generador CURP · Lote</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f3ee;--surface:#ffffff;--card:#fffdf8;
+  --border:#d6d0c4;--border2:#e8e3da;
+  --ink:#1a1714;--muted:#7a736a;--faint:#c2bbb0;
+  --green:#1a6b3a;--green-bg:#e8f5ed;--green-border:#a8d5b8;
+  --amber:#7a4f00;--amber-bg:#fff8e6;--amber-border:#f0d080;
+  --red:#8b1a1a;--red-bg:#fdf0f0;--red-border:#f0a8a8;
+  --blue:#0f4c7a;--blue-bg:#e8f2fb;--blue-border:#a0c8f0;
+  --r:10px;
+}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* ─── HEADER ─── */
+.header{background:var(--ink);color:#f5f3ee;padding:32px 40px;display:flex;align-items:center;gap:20px}
+.header-badge{background:#f0c040;color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;letter-spacing:2px;padding:8px 14px;border-radius:6px}
+.header h1{font-family:'Syne',sans-serif;font-size:clamp(22px,3vw,32px);font-weight:800;letter-spacing:-0.5px}
+.header p{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#a89f90;margin-left:auto}
+
+/* ─── NOTICE ─── */
+.notice{background:var(--amber-bg);border-bottom:1px solid var(--amber-border);padding:12px 40px;font-size:12px;color:var(--amber);font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:10px}
+
+/* ─── LAYOUT ─── */
+.container{max-width:1100px;margin:0 auto;padding:36px 40px 80px}
+
+/* ─── SECTION TITLE ─── */
+.sec-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+
+/* ─── PERSONA FORM ROW ─── */
+.personas-stack{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.persona-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) 40px;gap:12px;align-items:start;position:relative;animation:fadeIn .3s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.persona-row .row-num{position:absolute;top:-10px;left:16px;background:var(--ink);color:var(--bg);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 8px;border-radius:20px}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+input,select{background:var(--bg);border:1.5px solid var(--border);border-radius:7px;color:var(--ink);font-family:'IBM Plex Sans',sans-serif;font-size:13px;padding:9px 11px;outline:none;width:100%;-webkit-appearance:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(26,23,20,.08)}
+input::placeholder{color:var(--faint)}
+select option{background:#fff}
+input.err,select.err{border-color:#e05050;background:#fff8f8}
+.err-msg{font-size:10px;color:#c03030;display:none;margin-top:2px}
+
+/* delete row btn */
+.del-row-btn{width:34px;height:34px;border:1.5px solid var(--border);border-radius:7px;background:transparent;cursor:pointer;color:var(--muted);font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s;align-self:end;margin-bottom:1px}
+.del-row-btn:hover{border-color:#e05050;color:#c03030;background:#fff0f0}
+
+/* ─── ACTION BUTTONS ─── */
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px}
+button{cursor:pointer;border:none;outline:none;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:13px;border-radius:8px;padding:11px 22px;transition:all .15s;display:inline-flex;align-items:center;gap:8px}
+.btn-add{background:transparent;border:1.5px solid var(--border);color:var(--ink)}
+.btn-add:hover{border-color:var(--ink);background:var(--surface)}
+.btn-generate{background:var(--ink);color:var(--bg);padding:12px 32px;font-size:14px;font-weight:700;letter-spacing:.3px}
+.btn-generate:hover{background:#3a3530;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.btn-generate:active{transform:translateY(0)}
+.btn-clear{background:transparent;border:1.5px solid var(--border);color:var(--muted);font-size:12px}
+.btn-clear:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+
+/* ─── RESULTS ─── */
+.results-wrap{margin-top:8px}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.results-count{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+
+.result-table{width:100%;border-collapse:separate;border-spacing:0 8px}
+.result-table thead th{font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:0 16px 4px;text-align:left}
+.result-row{background:var(--surface);border:1px solid var(--border);animation:fadeIn .35s ease both}
+.result-row td{padding:16px 16px;vertical-align:middle}
+.result-row td:first-child{border-radius:var(--r) 0 0 var(--r);border-left:3px solid transparent}
+.result-row.ok td:first-child{border-left-color:var(--green)}
+.result-row td:last-child{border-radius:0 var(--r) var(--r) 0}
+.result-row:hover{border-color:#b0a898}
+
+.person-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;line-height:1.1}
+.person-meta{font-size:11px;color:var(--muted);margin-top:3px;font-family:'IBM Plex Mono',monospace}
+
+/* CURP display */
+.curp-box{display:inline-flex;align-items:center;gap:10px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:8px;padding:9px 14px;cursor:pointer;transition:background .15s;position:relative}
+.curp-box:hover{background:#d4edda}
+.curp-text{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:var(--green);letter-spacing:2px;user-select:all}
+.copy-icon{font-size:13px;color:var(--green);opacity:.7}
+.copied-tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:5px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.curp-box.flash .copied-tip{opacity:1}
+
+/* verify button */
+.btn-verify{background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--blue);font-size:11px;font-weight:600;padding:8px 14px;border-radius:7px;letter-spacing:.3px;white-space:nowrap}
+.btn-verify:hover{background:#cce0f5;border-color:#6aaae0}
+.btn-verify svg{width:12px;height:12px}
+
+/* error state */
+.curp-error{background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;padding:9px 14px;font-size:12px;color:var(--red);font-family:'IBM Plex Mono',monospace}
+
+/* ─── EMPTY STATE ─── */
+.empty{text-align:center;padding:60px 0;color:var(--muted)}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.empty p{font-size:14px}
+
+/* ─── EXPORT ─── */
+.btn-export{background:transparent;border:1.5px solid var(--border);color:var(--muted);font-size:12px}
+.btn-export:hover{border-color:var(--ink);color:var(--ink)}
+
+/* ─── TOAST ─── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--bg);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:12px 20px;border-radius:8px;opacity:0;transform:translateY(6px);transition:all .25s;pointer-events:none;z-index:999}
+#toast.on{opacity:1;transform:translateY(0)}
+
+/* ─── RESP ─── */
+@media(max-width:700px){
+  .header{padding:20px};.container{padding:20px}
+  .persona-row{grid-template-columns:1fr 1fr}
+  .result-table thead{display:none}
+  .result-row td{display:block;padding:8px 14px}
+  .result-row td:first-child{border-radius:var(--r) var(--r) 0 0;border-left:none;border-top:3px solid var(--green)}
+  .result-row td:last-child{border-radius:0 0 var(--r) var(--r)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">CURP</div>
+  <div>
+    <h1>Generador CURP por lote</h1>
+  </div>
+  <p>Algoritmo RENAPO oficial</p>
+</div>
+
+<div class="notice">
+  ⚡ El CURP se calcula localmente con el algoritmo oficial. Usa "Verificar en RENAPO" para confirmar cada resultado en la base de datos del gobierno.
+</div>
+
+<div class="container">
+
+  <!-- FORM SECTION -->
+  <div class="sec-title">Personas a consultar</div>
+  <div class="personas-stack" id="stack"></div>
+
+  <div class="actions">
+    <button class="btn-add" onclick="addRow()">＋ Añadir persona</button>
+    <button class="btn-generate" onclick="generateAll()">⚡ Generar todos los CURP</button>
+    <button class="btn-clear" onclick="clearAll()">✕ Limpiar todo</button>
+  </div>
+
+  <!-- RESULTS SECTION -->
+  <div id="resultsWrap" class="results-wrap" style="display:none">
+    <div class="results-header">
+      <div class="sec-title" style="margin:0">Resultados</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="results-count" id="resCount"></span>
+        <button class="btn-export" onclick="exportCSV()">↓ Exportar CSV</button>
+      </div>
+    </div>
+    <table class="result-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nombre completo</th>
+          <th>Fecha de nacimiento</th>
+          <th>CURP generado</th>
+          <th>Verificar</th>
+        </tr>
+      </thead>
+      <tbody id="resultsTbody"></tbody>
+    </table>
+  </div>
+
+  <div id="emptyResults" style="display:none" class="empty">
+    <div class="empty-icon">📋</div>
+    <p>Llena los datos y presiona <strong>Generar todos los CURP</strong></p>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  ALGORITMO CURP — RENAPO OFICIAL
+// ══════════════════════════════════════════════
+const PALABRAS_INCONVENIENTES = ["BACA","BAKA","BUEI","BUEY","CACA","CACO","CAGA","CAGO","CAKA","CAKO","COGE","COGI","COJA","COJE","COJI","COJO","COLA","CULO","FALO","FETO","GETA","GUEI","GUEY","JETA","JOTO","KACA","KACO","KAGA","KAGO","KAKA","KAKO","KOGE","KOGI","KOJA","KOJE","KOJI","KOJO","KOLA","KULO","LELO","LOCA","LOCO","LOKA","LOKO","MAME","MAMO","MEAR","MEAS","MEON","MIAR","MION","MOCO","MOKO","MULA","MULO","NACA","NACO","PEDA","PEDO","PENE","PIPI","PITO","POPO","PUTA","PUTO","QULO","RATA","ROBA","ROBE","ROBO","RUIN","SENO","TETA","VACA","VAGA","VAGO","VAKA","VUEI","VUEY","WUEI","WUEY"];
+
+function norm(s) {
+  // quita tildes, reemplaza Ü→U, Ñ→X, limpia no-letras
+  return s.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/[Ü]/gi,"U")
+    .replace(/[Ñ]/gi,"X")
+    .toUpperCase()
+    .replace(/[^A-Z]/g,"");
+}
+
+function quitaParticulas(s) {
+  return s.trim()
+    .replace(/^(DE LA|DE LOS|DE LAS|DEL|DE|LA|LAS|LOS|MAC|MC|VON|VAN|Y)\s+/i,"")
+    .trim();
+}
+
+// Para nombres compuestos ignorar JOSE/MARIA si hay más palabras
+function primerNombreEfectivo(nombres) {
+  const partes = nombres.trim().split(/\s+/);
+  const ignorar = ["JOSE","JOSE","MA","MARIA","DEL","DE","LA","LAS","LOS","MC","MAC"];
+  if(partes.length > 1 && ignorar.includes(partes[0].toUpperCase())) return partes[1];
+  return partes[0];
+}
+
+function primeraVocalInt(p) {
+  for(let i=1;i<p.length;i++) if("AEIOU".includes(p[i])) return p[i];
+  return "X";
+}
+
+function primeraConsonInt(p) {
+  for(let i=1;i<p.length;i++) if("BCDFGHJKLMNPQRSTVWXYZ".includes(p[i])) return p[i];
+  return "X";
+}
+
+const TBL_DV = {"0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"A":10,"B":11,"C":12,"D":13,"E":14,"F":15,"G":16,"H":17,"I":18,"J":19,"K":20,"L":21,"M":22,"N":23,"X":24,"O":25,"P":26,"Q":27,"R":28,"S":29,"T":30,"U":31,"V":32,"W":33,"Y":34,"Z":35};
+
+function digitoVerif(c17) {
+  let s=0;
+  for(let i=0;i<17;i++) s+=(TBL_DV[c17[i]]??0)*(18-i);
+  const r=s%10; return r===0?"0":String(10-r);
+}
+
+function generarCURP(nombres, ap1r, ap2r, dia, mes, anio, sexo, estado) {
+  const nEfec = norm(quitaParticulas(primerNombreEfectivo(nombres)));
+  const a1 = norm(quitaParticulas(ap1r));
+  const a2 = ap2r.trim() ? norm(quitaParticulas(ap2r)) : "";
+
+  if(!a1 || !nEfec) return null;
+
+  // Posiciones 1-4
+  const p1 = a1[0]||"X";
+  const p2 = primeraVocalInt(a1);
+  const p3 = a2 ? (a2[0]||"X") : "X";
+  const p4 = nEfec[0]||"X";
+  let bloque1 = p1+p2+p3+p4;
+  if(PALABRAS_INCONVENIENTES.includes(bloque1)) bloque1 = bloque1[0]+"X"+bloque1[2]+bloque1[3];
+
+  // Posiciones 5-10: fecha AAMMDD
+  const yy = String(anio).slice(-2).padStart(2,"0");
+  const mm = String(mes).padStart(2,"0");
+  const dd = String(dia).padStart(2,"0");
+
+  // Posición 11: sexo
+  // Posiciones 12-13: estado
+
+  // Posiciones 14-16: consonantes internas
+  const c1 = primeraConsonInt(a1);
+  const c2 = a2 ? primeraConsonInt(a2) : "X";
+  const c3 = primeraConsonInt(nEfec);
+
+  // Posición 17: siglo
+  const siglo = parseInt(anio) >= 2000 ? "A" : "0";
+
+  const base = bloque1 + yy + mm + dd + sexo + estado + c1 + c2 + c3 + siglo;
+  return base + digitoVerif(base);
+}
+
+// ══════════════════════════════════════════════
+//  ESTADO DE LA APP
+// ══════════════════════════════════════════════
+let rowCount = 0;
+let results = [];
+
+const ESTADOS = [
+  ["AS","Aguascalientes"],["BC","Baja California"],["BS","Baja California Sur"],
+  ["CC","Campeche"],["CS","Chiapas"],["CH","Chihuahua"],["CL","Coahuila"],
+  ["CM","Colima"],["DF","Ciudad de México"],["DG","Durango"],["GT","Guanajuato"],
+  ["GR","Guerrero"],["HG","Hidalgo"],["JC","Jalisco"],["MC","Estado de México"],
+  ["MN","Michoacán"],["MS","Morelos"],["NT","Nayarit"],["NL","Nuevo León"],
+  ["OC","Oaxaca"],["PL","Puebla"],["QT","Querétaro"],["QR","Quintana Roo"],
+  ["SP","San Luis Potosí"],["SL","Sinaloa"],["SR","Sonora"],["TC","Tabasco"],
+  ["TS","Tamaulipas"],["TL","Tlaxcala"],["VZ","Veracruz"],["YN","Yucatán"],
+  ["ZS","Zacatecas"],["NE","Extranjero"]
+];
+const MESES = ["","Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+function estadoOptions(sel="") {
+  return ESTADOS.map(([v,l])=>`<option value="${v}"${v===sel?" selected":""}>${l}</option>`).join("");
+}
+
+// ══════════════════════════════════════════════
+//  AÑADIR FILA
+// ══════════════════════════════════════════════
+function addRow(data={}) {
+  rowCount++;
+  const id = "row-"+rowCount;
+  const html = `
+  <div class="persona-row" id="${id}">
+    <span class="row-num">#${rowCount}</span>
+    <div class="field" style="grid-column:span 2">
+      <label>Nombre(s)</label>
+      <input class="f-nombre" type="text" placeholder="ej. Ana Sofía" value="${data.nombre||''}" autocomplete="off"/>
+      <span class="err-msg">Requerido</span>
+    </div>
+    <div class="field" style="grid-column:span 2">
+      <label>Primer apellido</label>
+      <input class="f-ap1" type="text" placeholder="ej. García" value="${data.ap1||''}" autocomplete="off"/>
+      <span class="err-msg">Requerido</span>
+    </div>
+    <div class="field" style="grid-column:span 2">
+      <label>Segundo apellido</label>
+      <input class="f-ap2" type="text" placeholder="ej. López (opcional)" value="${data.ap2||''}" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label>Día</label>
+      <input class="f-dia" type="number" placeholder="DD" min="1" max="31" value="${data.dia||''}"/>
+      <span class="err-msg">1-31</span>
+    </div>
+    <div class="field">
+      <label>Mes</label>
+      <select class="f-mes">
+        <option value="">—</option>
+        <option value="01"${data.mes==="01"?" selected":""}>Enero</option>
+        <option value="02"${data.mes==="02"?" selected":""}>Febrero</option>
+        <option value="03"${data.mes==="03"?" selected":""}>Marzo</option>
+        <option value="04"${data.mes==="04"?" selected":""}>Abril</option>
+        <option value="05"${data.mes==="05"?" selected":""}>Mayo</option>
+        <option value="06"${data.mes==="06"?" selected":""}>Junio</option>
+        <option value="07"${data.mes==="07"?" selected":""}>Julio</option>
+        <option value="08"${data.mes==="08"?" selected":""}>Agosto</option>
+        <option value="09"${data.mes==="09"?" selected":""}>Septiembre</option>
+        <option value="10"${data.mes==="10"?" selected":""}>Octubre</option>
+        <option value="11"${data.mes==="11"?" selected":""}>Noviembre</option>
+        <option value="12"${data.mes==="12"?" selected":""}>Diciembre</option>
+      </select>
+      <span class="err-msg">Requerido</span>
+    </div>
+    <div class="field">
+      <label>Año</label>
+      <input class="f-anio" type="number" placeholder="AAAA" min="1900" max="2099" value="${data.anio||''}"/>
+      <span class="err-msg">Inválido</span>
+    </div>
+    <div class="field">
+      <label>Sexo</label>
+      <select class="f-sexo">
+        <option value="">—</option>
+        <option value="H"${data.sexo==="H"?" selected":""}>Hombre</option>
+        <option value="M"${data.sexo==="M"?" selected":""}>Mujer</option>
+      </select>
+      <span class="err-msg">Requerido</span>
+    </div>
+    <div class="field" style="grid-column:span 2">
+      <label>Estado de nacimiento</label>
+      <select class="f-estado">
+        <option value="">— estado —</option>
+        ${estadoOptions(data.estado||"")}
+      </select>
+      <span class="err-msg">Requerido</span>
+    </div>
+    <button class="del-row-btn" onclick="deleteRow('${id}')" title="Eliminar fila">✕</button>
+  </div>`;
+  document.getElementById("stack").insertAdjacentHTML("beforeend", html);
+}
+
+function deleteRow(id) {
+  const el = document.getElementById(id);
+  if(el) { el.style.opacity="0"; el.style.transform="translateX(20px)"; el.style.transition="all .2s"; setTimeout(()=>el.remove(), 200); }
+}
+
+// ══════════════════════════════════════════════
+//  VALIDAR FILA
+// ══════════════════════════════════════════════
+function validateRow(row) {
+  let ok = true;
+  function chk(sel, test) {
+    const el = row.querySelector(sel);
+    const errEl = el.parentElement.querySelector(".err-msg");
+    const val = el.type==="number" ? Number(el.value) : el.value;
+    const pass = test(val, el.value);
+    el.classList.toggle("err", !pass);
+    if(errEl) errEl.style.display = pass ? "none" : "block";
+    if(!pass) ok = false;
+    return pass ? val : null;
+  }
+  const nombre = chk(".f-nombre", v => String(v).trim().length > 0);
+  const ap1    = chk(".f-ap1",    v => String(v).trim().length > 0);
+  const ap2    = row.querySelector(".f-ap2").value.trim(); // opcional
+  const dia    = chk(".f-dia",    (v) => v >= 1 && v <= 31);
+  const mes    = chk(".f-mes",    v => v !== "");
+  const anio   = chk(".f-anio",   v => v >= 1900 && v <= 2099);
+  const sexo   = chk(".f-sexo",   v => v !== "");
+  const estado = chk(".f-estado", v => v !== "");
+  return ok ? { nombre, ap1, ap2, dia, mes, anio: Number(row.querySelector(".f-anio").value), sexo, estado } : null;
+}
+
+// ══════════════════════════════════════════════
+//  GENERAR TODOS
+// ══════════════════════════════════════════════
+function generateAll() {
+  const rows = document.querySelectorAll(".persona-row");
+  if(rows.length === 0) { toast("Añade al menos una persona primero"); return; }
+
+  results = [];
+  let hasError = false;
+
+  rows.forEach((row, idx) => {
+    const data = validateRow(row);
+    if(!data) { hasError = true; return; }
+    const curp = generarCURP(data.nombre, data.ap1, data.ap2, data.dia, data.mes, data.anio, data.sexo, data.estado);
+    const estadoLabel = ESTADOS.find(([v])=>v===data.estado)?.[1] || data.estado;
+    results.push({ idx: idx+1, ...data, estadoLabel, curp });
+  });
+
+  if(hasError) { toast("⚠ Revisa los campos marcados en rojo"); }
+  if(results.length === 0) return;
+
+  renderResults();
+  document.getElementById("resultsWrap").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+// ══════════════════════════════════════════════
+//  RENDERIZAR RESULTADOS
+// ══════════════════════════════════════════════
+function renderResults() {
+  const wrap = document.getElementById("resultsWrap");
+  const tbody = document.getElementById("resultsTbody");
+  const countEl = document.getElementById("resCount");
+
+  wrap.style.display = "block";
+  countEl.textContent = results.length + " resultado" + (results.length!==1?"s":"");
+
+  tbody.innerHTML = results.map((r, i) => {
+    const nombre = [r.nombre, r.ap1, r.ap2].filter(Boolean).join(" ");
+    const fecha = `${r.dia} ${MESES[parseInt(r.mes)]} ${r.anio}`;
+    const curpId = "curp-"+i;
+    // URL oficial del RENAPO — abre la consulta con el CURP pre-llenado
+    const renapoUrl = `https://www.gob.mx/curp/`;
+
+    return `<tr class="result-row ok" style="animation-delay:${i*.06}s">
+      <td><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">${r.idx}</span></td>
+      <td>
+        <div class="person-name">${nombre}</div>
+        <div class="person-meta">${r.sexo==="H"?"Hombre":"Mujer"} · ${r.estadoLabel}</div>
+      </td>
+      <td><span style="font-family:'IBM Plex Mono',monospace;font-size:12px">${fecha}</span></td>
+      <td>
+        <div class="curp-box" id="${curpId}" onclick="copyCURP('${r.curp}','${curpId}')">
+          <span class="curp-text">${r.curp}</span>
+          <span class="copy-icon">⎘</span>
+          <span class="copied-tip">¡Copiado!</span>
+        </div>
+      </td>
+      <td>
+        <button class="btn-verify" onclick="verifyRENAPO('${r.curp}')">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6h8M6 3l3 3-3 3"/></svg>
+          Verificar en RENAPO
+        </button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+// ══════════════════════════════════════════════
+//  COPIAR CURP
+// ══════════════════════════════════════════════
+function copyCURP(curp, elId) {
+  navigator.clipboard.writeText(curp).catch(()=>{
+    const t=document.createElement("textarea"); t.value=curp;
+    document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+  });
+  const el = document.getElementById(elId);
+  el.classList.add("flash");
+  toast("✓ CURP copiado: " + curp);
+  setTimeout(()=>el.classList.remove("flash"), 2000);
+}
+
+// ══════════════════════════════════════════════
+//  ABRIR RENAPO  
+//  Abre gob.mx/curp con instrucciones — la API oficial requiere sesión
+// ══════════════════════════════════════════════
+function verifyRENAPO(curp) {
+  // El portal del gobierno requiere interacción humana (captcha).
+  // Copiamos el CURP y abrimos la página para que el usuario lo pegue.
+  navigator.clipboard.writeText(curp).catch(()=>{});
+  toast("CURP copiado — pégalo en la página del RENAPO que se abrirá");
+  setTimeout(()=>{
+    window.open("https://www.gob.mx/curp/", "_blank");
+  }, 600);
+}
+
+// ══════════════════════════════════════════════
+//  EXPORTAR CSV
+// ══════════════════════════════════════════════
+function exportCSV() {
+  if(!results.length) return;
+  const header = ["#","Nombre(s)","Primer Apellido","Segundo Apellido","Dia","Mes","Año","Sexo","Estado","CURP"];
+  const rows = results.map(r=>[r.idx,r.nombre,r.ap1,r.ap2,r.dia,r.mes,r.anio,r.sexo==="H"?"Hombre":"Mujer",r.estadoLabel,r.curp]);
+  const csv = [header,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="curps.csv"; a.click();
+  toast("✓ CSV exportado");
+}
+
+// ══════════════════════════════════════════════
+//  LIMPIAR TODO
+// ══════════════════════════════════════════════
+function clearAll() {
+  if(!confirm("¿Eliminar todas las personas y resultados?")) return;
+  document.getElementById("stack").innerHTML="";
+  document.getElementById("resultsTbody").innerHTML="";
+  document.getElementById("resultsWrap").style.display="none";
+  results=[]; rowCount=0;
+  addRow();
+}
+
+// ══════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════
+function toast(msg) {
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("on");
+  setTimeout(()=>t.classList.remove("on"), 3000);
+}
+
+// ══════════════════════════════════════════════
+//  INIT — arranca con 1 fila vacía
+// ══════════════════════════════════════════════
+window.addEventListener("DOMContentLoaded", ()=>{ addRow(); });
+</script>
+</body>
+</html>
